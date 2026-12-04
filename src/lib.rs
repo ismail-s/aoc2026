@@ -1,4 +1,4 @@
-use std::{collections::HashMap, ops::Index};
+use std::collections::HashMap;
 
 pub fn day1(input: &str) -> (u64, u64) {
     let inp = input.lines().map(|l|l.parse().unwrap()).collect::<Vec<u64>>();
@@ -43,10 +43,71 @@ pub fn day2_part2(input: &str) -> usize {
     day2_part1(&lst.iter().collect::<String>())
 }
 
+pub fn day3_part1(input: &str) -> u64 {
+    let grid = input.lines().collect::<Vec<_>>();
+    let rows = grid.len();
+    let cols = grid[0].len();
+    let mut num_of_squares = 0;
+    for r in 0..rows {
+        for c in 0..cols {
+            if grid[r].chars().nth(c).unwrap() != '#' {
+                continue;
+            }
+            // Iterate through the rest of the row. Find all #: for each, see if there's a square.
+            for cc in (c+1)..cols {
+                if grid[r].chars().nth(cc).unwrap() != '#' {
+                    continue;
+                }
+                // Measure distance
+                let distance = cc-c;
+                let bottom_right = grid.get(r+distance).and_then(|l| l.chars().nth(cc)).unwrap_or('.');
+                let bottom_left = grid.get(r+distance).and_then(|l| l.chars().nth(c)).unwrap_or('.');
+                if bottom_right == '#' && bottom_left == '#' {
+                    num_of_squares += 1;
+                }
+            }
+        }
+    }
+    num_of_squares
+}
+
+pub fn day3_part2(input: &str) -> u64 {
+    let grid = input.lines().collect::<Vec<_>>();
+    let rows = grid.len();
+    let cols = grid[0].len();
+    let mut num_of_squares = 0;
+    for r in 0..rows {
+        for c in 0..cols {
+            if grid[r].chars().nth(c).unwrap() != '#' {
+                continue;
+            }
+            // Iterate through the grid to the right and inline/below the current point. Find all #: for each, see if there's a square.
+            for rr in r..rows {
+                for cc in (c+1)..cols {
+                    if grid[rr].chars().nth(cc).unwrap() != '#' {
+                        continue;
+                    }
+                    let distance_horizontal = cc-c;
+                    let distance_vertical = rr-r;
+                    // Do minuses, and if any are negative, just continue, to avoid panics
+                    if distance_vertical > cc || distance_vertical > c {
+                        continue;
+                    }
+                    let bottom_right = grid.get(rr+distance_horizontal).and_then(|l| l.chars().nth(cc-distance_vertical)).unwrap_or('.');
+                    let bottom_left = grid.get(r+distance_horizontal).and_then(|l| l.chars().nth(c-distance_vertical)).unwrap_or('.');
+                    if bottom_right == '#' && bottom_left == '#' {
+                        num_of_squares += 1;
+                    }
+                }
+            }
+        }
+    }
+    num_of_squares
+}
+
 #[cfg(test)]
 mod tests {
-
-use super::*;
+    use super::*;
 
     #[test]
     fn day_1() {
@@ -71,7 +132,6 @@ use super::*;
 43
 43
 76";
-
         assert_eq!(day1(test_input), (186276, 193050));
     }
 
@@ -79,5 +139,24 @@ use super::*;
     fn day_2() {
         assert_eq!(day2_part1("obbvb"), 16);
         assert_eq!(day2_part2("rybryb"), 32);
+    }
+
+    #[test]
+    fn day_3() {
+        let test_input1 = "#####
+#####
+#####
+#####
+#####";
+        assert_eq!(day3_part1(test_input1), 30);
+
+        let test_input2 = "#######
+#######
+#######
+#######
+#######
+#######
+#######";
+assert_eq!(day3_part2(test_input2), 196);
     }
 }
