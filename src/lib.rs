@@ -1,4 +1,5 @@
-use std::collections::HashMap;
+use core::panic;
+use std::collections::{HashMap, HashSet};
 
 pub fn day1(input: &str) -> (u64, u64) {
     let inp = input.lines().map(|l|l.parse().unwrap()).collect::<Vec<u64>>();
@@ -105,6 +106,62 @@ pub fn day3_part2(input: &str) -> u64 {
     num_of_squares
 }
 
+pub fn day4_part1(input: &str) -> usize {
+    let barcodes = input.lines().collect::<Vec<_>>();
+    barcodes.into_iter().map(|barcode| {
+        for instr_len in 1..=barcode.len() {
+            if instr_len == barcode.len() {
+                return instr_len;
+            }
+            let mut this_instr_len_works = true;
+            for instr_pos in 1..=instr_len {
+                let mut chars = HashSet::new();
+                let mut pos_to_check = instr_pos;
+                while pos_to_check < (barcode.len()+1) {
+                    chars.insert(barcode.chars().nth(pos_to_check-1).unwrap());
+                    pos_to_check += instr_len;
+                }
+                if chars.len() == 1 || (chars.len() == 2 && chars.contains(&'?')) {
+                    continue;
+                }
+                this_instr_len_works = false;
+                break;
+            }
+            if this_instr_len_works {
+                return instr_len;
+            }
+        }
+        panic!("Impossible to reach point");
+    }).sum()
+}
+
+pub fn day4_part2(input: &str) -> usize {
+    let barcode = input.replace("\n", "");
+    for instr_len in 1..=barcode.len() {
+        if instr_len == barcode.len() {
+            return instr_len;
+        }
+        let mut this_instr_len_works = true;
+        for instr_pos in 1..=instr_len {
+            let mut chars = HashSet::new();
+            let mut pos_to_check = instr_pos;
+            while pos_to_check < (barcode.len()+1) {
+                chars.insert(barcode.chars().nth(pos_to_check-1).unwrap());
+                pos_to_check += instr_len;
+            }
+            if chars.len() == 1 || (chars.len() == 2 && chars.contains(&'?')) {
+                continue;
+            }
+            this_instr_len_works = false;
+            break;
+        }
+        if this_instr_len_works {
+            return instr_len;
+        }
+    }
+    panic!("Impossible to reach point");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -158,5 +215,31 @@ mod tests {
 #######
 #######";
 assert_eq!(day3_part2(test_input2), 196);
+    }
+
+    #[test]
+    fn day_4() {
+        let test_input1 = "rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???";
+        assert_eq!(day4_part1(test_input1), 16);
+        let test_input2 = "rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r";
+        assert_eq!(day4_part2(test_input2), 16);
     }
 }
