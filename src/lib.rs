@@ -162,6 +162,100 @@ pub fn day4_part2(input: &str) -> usize {
     panic!("Impossible to reach point");
 }
 
+pub fn day5_part1(input: &str) -> u64 {
+    let buttons = day5_parse_buttons(input);
+    let mut distinct_nums = HashSet::from([0]);
+    for b1 in buttons.iter() {
+        distinct_nums.insert(b1(0));
+        for b2 in buttons.iter() {
+            distinct_nums.insert(b2(b1(0)));
+            for b3 in buttons.iter() {
+                distinct_nums.insert(b3(b2(b1(0))));
+            }
+        }
+    }
+    distinct_nums.iter().sum()
+}
+
+pub fn day5_part2(input: &str) -> u64 {
+    let buttons = day5_parse_buttons(input);
+    let mut distinct_nums = HashSet::from([0]);
+    loop {
+        let distinct_nums_count_before = distinct_nums.len();
+        let mut new_distinct_nums = HashSet::new();
+        for &num in distinct_nums.iter() {
+            for button in buttons.iter() {
+                let res = button(num);
+                // Do nothing if more than 4 digits
+                if res > 9999 {
+                    continue;
+                }
+                new_distinct_nums.insert(res);
+            }
+        }
+        distinct_nums.extend(new_distinct_nums);
+        if distinct_nums_count_before == distinct_nums.len() {
+            // No new numbers, exit loop
+            break;
+        }
+    }
+    distinct_nums.iter().sum()
+}
+
+fn day5_parse_buttons(input: &str) -> Vec<Box<dyn Fn(u64) -> u64>> {
+    input.split(' ')
+        .map(|s| s.chars().skip(1).take_while(|&c| c != ']').collect::<String>())
+        .map(|s| {
+            match s.as_str() {
+                "bksp" => Box::new(day5_instr_backspace) as Box<dyn Fn(u64) -> u64>,
+                "oct" => Box::new(day5_instr_octal),
+                n if n.len() == 1 => {
+                    let digit = n.parse().unwrap();
+                    day5_instr_append(digit)
+                },
+                n if n.len() == 2 && n.chars().next().unwrap() == '*' => {
+                    let digit = n.chars().nth(1).unwrap().to_digit(10).unwrap().into();
+                    day5_instr_mul(digit)
+                },
+                n if n.len() == 2 && n.chars().next().unwrap() == '/' => {
+                    let digit = n.chars().nth(1).unwrap().to_digit(10).unwrap().into();
+                    day5_instr_div(digit)
+                },
+                n if n.len() == 4 => {
+                    day5_instr_replace(n.chars().next().unwrap(), n.chars().nth(3).unwrap())
+                },
+                _ => panic!(),
+            }
+        })
+        .collect::<Vec<_>>()
+}
+
+fn day5_instr_append(num: u64) -> Box<dyn Fn(u64) -> u64> {
+    Box::new(move |n| (n*10) + num)
+}
+
+fn day5_instr_mul(num: u64) -> Box<dyn Fn(u64) -> u64> {
+    Box::new(move |n| n * num)
+}
+
+fn day5_instr_div(num: u64) -> Box<dyn Fn(u64) -> u64> {
+    Box::new(move |n| n / num)
+}
+
+fn day5_instr_replace(from: char, to: char) -> Box<dyn Fn(u64) -> u64> {
+    Box::new(move |n| {
+        n.to_string().replace(from, to.to_string().as_str()).parse().unwrap()
+    })
+}
+
+fn day5_instr_octal(n: u64) -> u64 {
+    format!("{n:o}").parse().unwrap()
+}
+
+fn day5_instr_backspace(n: u64) -> u64 {
+    n / 10
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,5 +335,12 @@ b?g??
 ?????
 ?r??v?r";
         assert_eq!(day4_part2(test_input2), 16);
+    }
+
+    #[test]
+    fn day_5() {
+        let test_input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+        assert_eq!(day5_part1(test_input), 4268);
+        assert_eq!(day5_part2(test_input), 35332647);
     }
 }
